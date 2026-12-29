@@ -203,7 +203,7 @@ function M.enable()
     filetypes = { 'rocq' },
     root_markers = config.root_markers,
     init_options = config.server,
-    settings = { vsrocq = config.server },
+    settings = config.server,
     capabilities = capabilities(others.capabilities),
     handlers = handlers,
     -- Edits must reach the server before the next step command.
@@ -257,7 +257,7 @@ end
 ---Sends the current settings to every running server.
 function M.push_settings()
   for _, client in ipairs(vim.lsp.get_clients { name = M.NAME }) do
-    client.settings = { vsrocq = config.server }
+    client.settings = config.server
     client:notify('workspace/didChangeConfiguration', { settings = config.server })
   end
 end
