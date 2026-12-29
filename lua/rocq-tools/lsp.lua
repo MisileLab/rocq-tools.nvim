@@ -154,13 +154,31 @@ local handlers = {
   end,
 }
 
-local function capabilities()
+---@param existing? lsp.ClientCapabilities
+---@return lsp.ClientCapabilities
+local function capabilities(existing)
   local caps = vim.lsp.protocol.make_client_capabilities()
 
-  local ok, cmp = pcall(require, 'cmp_nvim_lsp')
+  local ok_cmp, cmp = pcall(require, 'cmp_nvim_lsp')
 
-  if ok then
+  if ok_cmp then
     caps = vim.tbl_deep_extend('force', caps, cmp.default_capabilities())
+  end
+
+  local ok_blink, blink = pcall(require, 'blink.cmp')
+
+  if ok_blink and type(blink.get_lsp_capabilities) == 'function' then
+    caps = vim.tbl_deep_extend('force', caps, blink.get_lsp_capabilities(nil, false))
+  end
+
+  local star = vim.lsp.config['*']
+
+  if star and type(star.capabilities) == 'table' then
+    caps = vim.tbl_deep_extend('force', caps, star.capabilities)
+  end
+
+  if type(existing) == 'table' then
+    caps = vim.tbl_deep_extend('force', caps, existing)
   end
 
   return caps
@@ -176,13 +194,17 @@ function M.enable()
 
   M.enabled = true
 
+  -- nvim-lspconfig ships a vsrocq config for the `coq` filetype.
+  -- Our fields win so the server attaches to rocq buffers, while existing capabilities are preserved.
+  local others = vim.lsp.config[M.NAME] or {}
+
   local ours = {
     cmd = config.cmd,
     filetypes = { 'rocq' },
     root_markers = config.root_markers,
     init_options = config.server,
     settings = { vsrocq = config.server },
-    capabilities = capabilities(),
+    capabilities = capabilities(others.capabilities),
     handlers = handlers,
     -- Edits must reach the server before the next step command.
     flags = { debounce_text_changes = 0 },
@@ -200,9 +222,6 @@ function M.enable()
     end),
   }
 
-  -- nvim-lspconfig ships a vsrocq config for the `coq` filetype.
-  -- Our fields win so the server attaches to rocq buffers.
-  local others = vim.lsp.config[M.NAME] or {}
   vim.lsp.config(M.NAME, vim.tbl_deep_extend('force', others, ours))
 
   local install = require('rocq-tools.install')

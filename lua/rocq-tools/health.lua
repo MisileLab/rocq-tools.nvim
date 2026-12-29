@@ -120,10 +120,12 @@ function health.check()
     h.warn('telescope.nvim not found. Search results show in a float instead.')
   end
 
-  if pcall(require, 'cmp_nvim_lsp') then
+  if pcall(require, 'blink.cmp') then
+    h.ok('blink.cmp, for completion capabilities')
+  elseif pcall(require, 'cmp_nvim_lsp') then
     h.ok('cmp-nvim-lsp, for completion capabilities')
   else
-    h.info('cmp-nvim-lsp not found. Completion uses the built-in client capabilities.')
+    h.info('Neither blink.cmp nor cmp-nvim-lsp found. Completion uses the built-in client capabilities.')
   end
 
   h.start('Server')
